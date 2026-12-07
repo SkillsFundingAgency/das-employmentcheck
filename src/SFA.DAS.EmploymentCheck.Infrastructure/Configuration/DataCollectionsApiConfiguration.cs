@@ -7,6 +7,7 @@
         public string IdentifierUri { get; set; }
         public string ClientId { get; set; }
         public string ClientSecret { get; set; }
+        public bool UseManagedIdentity { get; set; }
         public string Path { get; set; }
         public string AcademicYearsPath { get; set; }
         public int NumberOfAcademicYearsToSearch { get; set; }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SFA.DAS.Api.Common.Interfaces;
 using SFA.DAS.EmploymentCheck.Application.ApiClients;
 using SFA.DAS.EmploymentCheck.Data.Models;
 using SFA.DAS.EmploymentCheck.Infrastructure.Configuration;
@@ -15,6 +16,7 @@ namespace SFA.DAS.EmploymentCheck.Application.Services.Learner
     {
         private readonly DataCollectionsApiConfiguration _configuration;
         private readonly IDcTokenService _tokenService;
+        private readonly IAzureClientCredentialHelper _azureClientCredentialHelper;
         private readonly ILogger<DataCollectionsApiClient> _logger;
 
         public DataCollectionsApiClient(
@@ -22,10 +24,12 @@ namespace SFA.DAS.EmploymentCheck.Application.Services.Learner
             DataCollectionsApiConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             IDcTokenService tokenService,
+            IAzureClientCredentialHelper azureClientCredentialHelper,
             ILogger<DataCollectionsApiClient> logger) : base(httpClientFactory, configuration, hostingEnvironment)
         {
             _configuration = configuration;
             _tokenService = tokenService;
+            _azureClientCredentialHelper = azureClientCredentialHelper;
             _logger = logger;
         }
 
@@ -54,6 +58,15 @@ namespace SFA.DAS.EmploymentCheck.Application.Services.Learner
 
         private async Task<AuthResult> GetDataCollectionsApiAccessToken()
         {
+            if (_configuration.UseManagedIdentity)
+            {
+                _logger.LogInformation("{Client}: Using managed identity for DC access token.", nameof(DataCollectionsApiClient));
+
+                var accessToken = await _azureClientCredentialHelper.GetAccessTokenAsync(ToResource(_configuration.IdentifierUri));
+
+                return new AuthResult { AccessToken = accessToken };
+            }
+
             var authority = NormalizeAuthority(_configuration.Tenant);
 
             var result = await _tokenService.GetTokenAsync(
@@ -64,6 +77,17 @@ namespace SFA.DAS.EmploymentCheck.Application.Services.Learner
                 _configuration.IdentifierUri);
 
             return result;
+        }
+
+        private static string ToResource(string identifierUri)
+        {
+            const string defaultScopeSuffix = "/.default";
+
+            var resource = identifierUri?.Trim() ?? string.Empty;
+
+            return resource.EndsWith(defaultScopeSuffix, StringComparison.OrdinalIgnoreCase)
+                ? resource.Substring(0, resource.Length - defaultScopeSuffix.Length)
+                : resource;
         }
 
         private static string NormalizeAuthority(string tenantValue)
