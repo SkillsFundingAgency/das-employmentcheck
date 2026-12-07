@@ -62,7 +62,7 @@ namespace SFA.DAS.EmploymentCheck.Application.Services.Learner
             {
                 _logger.LogInformation("{Client}: Using managed identity for DC access token.", nameof(DataCollectionsApiClient));
 
-                var accessToken = await _azureClientCredentialHelper.GetAccessTokenAsync(_configuration.IdentifierUri);
+                var accessToken = await _azureClientCredentialHelper.GetAccessTokenAsync(ToResource(_configuration.IdentifierUri));
 
                 return new AuthResult { AccessToken = accessToken };
             }
@@ -77,6 +77,17 @@ namespace SFA.DAS.EmploymentCheck.Application.Services.Learner
                 _configuration.IdentifierUri);
 
             return result;
+        }
+
+        private static string ToResource(string identifierUri)
+        {
+            const string defaultScopeSuffix = "/.default";
+
+            var resource = identifierUri?.Trim() ?? string.Empty;
+
+            return resource.EndsWith(defaultScopeSuffix, StringComparison.OrdinalIgnoreCase)
+                ? resource.Substring(0, resource.Length - defaultScopeSuffix.Length)
+                : resource;
         }
 
         private static string NormalizeAuthority(string tenantValue)

@@ -28,6 +28,7 @@ namespace SFA.DAS.EmploymentCheck.Application.UnitTests.DataCollectionsApiClient
         private DataCollectionsApiConfiguration _configuration;
         private string _accessToken;
         private string _absoluteUrl;
+        private const string Resource = "api://00000000-0000-0000-0000-000000000000";
 
         [SetUp]
         public void SetUp()
@@ -36,7 +37,7 @@ namespace SFA.DAS.EmploymentCheck.Application.UnitTests.DataCollectionsApiClient
 
             _configuration = _fixture.Build<DataCollectionsApiConfiguration>()
                 .With(c => c.BaseUrl, "https://test.local")
-                .With(c => c.IdentifierUri, "api://00000000-0000-0000-0000-000000000000/.default")
+                .With(c => c.IdentifierUri, Resource + "/.default")
                 .With(c => c.UseManagedIdentity, true)
                 .Create();
 
@@ -46,7 +47,7 @@ namespace SFA.DAS.EmploymentCheck.Application.UnitTests.DataCollectionsApiClient
 
             _azureClientCredentialHelperMock = new Mock<IAzureClientCredentialHelper>();
             _azureClientCredentialHelperMock
-                .Setup(x => x.GetAccessTokenAsync(_configuration.IdentifierUri))
+                .Setup(x => x.GetAccessTokenAsync(Resource))
                 .ReturnsAsync(_accessToken);
 
             _request = _fixture.Create<GetNationalInsuranceNumberRequest>();
@@ -98,13 +99,26 @@ namespace SFA.DAS.EmploymentCheck.Application.UnitTests.DataCollectionsApiClient
         }
 
         [Test]
-        public async Task Then_The_Token_Is_Requested_For_The_IdentifierUri()
+        public async Task Then_The_Token_Is_Requested_For_The_Resource_Without_The_Default_Scope_Suffix()
         {
             // Act
             await _sut.Get(_request);
 
             // Assert
-            _azureClientCredentialHelperMock.Verify(x => x.GetAccessTokenAsync(_configuration.IdentifierUri), Times.Once);
+            _azureClientCredentialHelperMock.Verify(x => x.GetAccessTokenAsync(Resource), Times.Once);
+        }
+
+        [Test]
+        public async Task Then_An_IdentifierUri_Without_The_Default_Scope_Suffix_Is_Used_As_Is()
+        {
+            // Arrange
+            _configuration.IdentifierUri = Resource;
+
+            // Act
+            await _sut.Get(_request);
+
+            // Assert
+            _azureClientCredentialHelperMock.Verify(x => x.GetAccessTokenAsync(Resource), Times.Once);
         }
 
         [Test]
@@ -127,7 +141,7 @@ namespace SFA.DAS.EmploymentCheck.Application.UnitTests.DataCollectionsApiClient
         {
             // Arrange
             _azureClientCredentialHelperMock
-                .Setup(x => x.GetAccessTokenAsync(_configuration.IdentifierUri))
+                .Setup(x => x.GetAccessTokenAsync(Resource))
                 .ReturnsAsync(string.Empty);
 
             // Act
