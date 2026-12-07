@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Moq.Protected;
 using NUnit.Framework;
+using SFA.DAS.Api.Common.Interfaces;
 using SFA.DAS.EmploymentCheck.Application.Services;
 using SFA.DAS.EmploymentCheck.Application.Services.Learner;
 using SFA.DAS.EmploymentCheck.Application.Services.NationalInsuranceNumber;
@@ -40,6 +41,7 @@ namespace SFA.DAS.EmploymentCheck.Application.UnitTests.DataCollectionsApiClient
 
             _configuration = _fixture.Build<DataCollectionsApiConfiguration>()
                 .With(c => c.BaseUrl, "https://test.local")
+                .With(c => c.UseManagedIdentity, false)
                 .Create();
 
             _token = _fixture.Create<AuthResult>();
@@ -89,6 +91,7 @@ namespace SFA.DAS.EmploymentCheck.Application.UnitTests.DataCollectionsApiClient
                 _configuration,
                 hostingEnvironment.Object,
                 _tokenServiceMock.Object,
+                Mock.Of<IAzureClientCredentialHelper>(),
                 Mock.Of<ILogger<DataCollectionsApiClient>>()
                 );
         }

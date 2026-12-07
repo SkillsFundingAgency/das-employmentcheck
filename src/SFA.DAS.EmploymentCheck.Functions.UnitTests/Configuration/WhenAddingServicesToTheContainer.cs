@@ -50,6 +50,7 @@ namespace SFA.DAS.EmploymentCheck.Functions.UnitTests.Configuration
         [TestCase(typeof(IHmrcApiRetryPolicies))]
         [TestCase(typeof(IApiRetryPolicies))]
         [TestCase(typeof(IDcTokenService))]
+        [TestCase(typeof(IDataCollectionsApiClient<DataCollectionsApiConfiguration>))]
         [TestCase(typeof(IEmploymentCheckService))]
         [TestCase(typeof(ILearnerService))]
         [TestCase(typeof(INationalInsuranceNumberService))]
